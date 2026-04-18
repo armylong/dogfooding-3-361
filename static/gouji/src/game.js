@@ -4,6 +4,9 @@ import { Renderer } from './renderer.js';
 import { CardValidator } from './validator.js';
 import { COLORS, GAME_STATES, CARD_WIDTH, CARD_HEIGHT, CARD_OVERLAP } from './config.js';
 
+const BASE_WIDTH = 1200;
+const BASE_HEIGHT = 800;
+
 export class Game {
     constructor(canvas) {
         this.canvas = canvas;
@@ -14,17 +17,30 @@ export class Game {
         this.state = GAME_STATES.WAITING;
         this.lastPlay = null;
         this.lastPlayPlayer = -1;
+        this.lastPlayType = null;
         this.passCount = 0;
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
+        this.scale = 1;
 
         this._init();
     }
 
     _init() {
-        this.canvas.width = 1200;
-        this.canvas.height = 800;
+        this.canvas.width = BASE_WIDTH;
+        this.canvas.height = BASE_HEIGHT;
+        this._render();
+    }
+
+    resize(width, height) {
+        this.scale = Math.min(width / BASE_WIDTH, height / BASE_HEIGHT);
+        const scaledWidth = BASE_WIDTH * this.scale;
+        const scaledHeight = BASE_HEIGHT * this.scale;
+        this.canvas.width = BASE_WIDTH;
+        this.canvas.height = BASE_HEIGHT;
+        this.canvas.style.width = scaledWidth + 'px';
+        this.canvas.style.height = scaledHeight + 'px';
         this._render();
     }
 
@@ -54,6 +70,7 @@ export class Game {
         this.currentIndex = 0;
         this.lastPlay = null;
         this.lastPlayPlayer = -1;
+        this.lastPlayType = null;
         this.passCount = 0;
         this.selectedCards = [];
         this.finishOrder = [];
@@ -253,6 +270,7 @@ export class Game {
         this.currentIndex = 0;
         this.lastPlay = null;
         this.lastPlayPlayer = -1;
+        this.lastPlayType = null;
         this.passCount = 0;
         this.selectedCards = [];
         this.finishOrder = [];
@@ -276,12 +294,14 @@ export class Game {
             this.renderer.drawLastPlay(this.lastPlay, this.lastPlayPlayer);
         }
 
-        if (this.state === GAME_STATES.PLAYING && !this.players[this.currentIndex].isAI) {
+        if (this.state === GAME_STATES.PLAYING) {
             const player = this.players[0];
             const startX = this.canvas.width / 2 - (player.cards.length * CARD_OVERLAP) / 2;
             this.renderer.drawPlayerCards(player.cards, startX, this.canvas.height - CARD_HEIGHT - 60, this.selectedCards);
-            this.renderer.drawButton(this.canvas.width / 2 - 130, this.canvas.height - 35, 120, 40, '出牌');
-            this.renderer.drawButton(this.canvas.width / 2 + 10, this.canvas.height - 35, 120, 40, '不出');
+            if (!this.players[this.currentIndex].isAI) {
+                this.renderer.drawButton(this.canvas.width / 2 - 130, this.canvas.height - 35, 120, 40, '出牌');
+                this.renderer.drawButton(this.canvas.width / 2 + 10, this.canvas.height - 35, 120, 40, '不出');
+            }
         }
 
         if (this.state === GAME_STATES.GAME_OVER) {
