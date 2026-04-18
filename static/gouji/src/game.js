@@ -18,14 +18,6 @@ export class Game {
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
-
-        this._init();
-    }
-
-    _init() {
-        this.canvas.width = 1200;
-        this.canvas.height = 800;
-        this._render();
     }
 
     start() {
@@ -59,7 +51,7 @@ export class Game {
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
 
-        this._render();
+        this.render();
     }
 
     handleClick(x, y) {
@@ -74,6 +66,7 @@ export class Game {
             const player = this.players[0];
             const startX = this.canvas.width / 2 - (player.cards.length * CARD_OVERLAP) / 2;
 
+            // 从后往前检测（上层卡牌优先）
             for (let i = player.cards.length - 1; i >= 0; i--) {
                 const cardX = startX + i * CARD_OVERLAP;
                 const cardY = this.canvas.height - CARD_HEIGHT - 60;
@@ -85,11 +78,12 @@ export class Game {
                     } else {
                         this.selectedCards.push(i);
                     }
-                    this._render();
+                    this.render();
                     return;
                 }
             }
 
+            // 检测按钮点击
             if (this._isButtonClicked(x, y, this.canvas.width / 2 - 130, this.canvas.height - 35, 120, 40)) {
                 this.playSelected();
             } else if (this._isButtonClicked(x, y, this.canvas.width / 2 + 10, this.canvas.height - 35, 120, 40)) {
@@ -164,7 +158,7 @@ export class Game {
                 this.teamScores.B = 3;
                 this.teamScores.A = this.finishOrder.filter(f => f.team === 'A').length;
             }
-            this._render();
+            this.render();
             return;
         }
 
@@ -196,12 +190,12 @@ export class Game {
 
         if (attempts >= 6) {
             this.state = GAME_STATES.GAME_OVER;
-            this._render();
+            this.render();
             return;
         }
 
         this.currentIndex = nextIndex;
-        this._render();
+        this.render();
 
         if (this.players[this.currentIndex].isAI) {
             setTimeout(() => this._aiPlay(), 600);
@@ -257,10 +251,10 @@ export class Game {
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
-        this._render();
+        this.render();
     }
 
-    _render() {
+    render() {
         this.renderer.clear();
         this.renderer.drawBackground();
 
