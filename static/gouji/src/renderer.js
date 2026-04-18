@@ -142,4 +142,22 @@ export class Renderer {
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(message, this.canvas.width / 2, this.canvas.height / 2 - 20);
     }
+
+    drawMessage(message) {
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        const textWidth = this.ctx.measureText(message).width;
+        const boxWidth = Math.max(textWidth + 40, 200);
+        const boxX = this.canvas.width / 2 - boxWidth / 2;
+        const boxY = this.canvas.height / 2 - 50;
+
+        this.ctx.beginPath();
+        this.ctx.roundRect(boxX, boxY, boxWidth, 50, 8);
+        this.ctx.fill();
+
+        this.ctx.fillStyle = '#e74c3c';
+        this.ctx.font = 'bold 18px Arial';
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText(message, this.canvas.width / 2, boxY + 25);
+    }
 }
