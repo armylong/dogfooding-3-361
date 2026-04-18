@@ -18,13 +18,47 @@ export class Game {
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
+        this.message = '';
+        this.messageTimeout = null;
 
         this._init();
     }
 
+    _showMessage(text, duration = 1500) {
+        this.message = text;
+        this._render();
+
+        if (this.messageTimeout) {
+            clearTimeout(this.messageTimeout);
+        }
+
+        this.messageTimeout = setTimeout(() => {
+            this.message = '';
+            this._render();
+        }, duration);
+    }
+
     _init() {
+        this.resize();
+        this._render();
+    }
+
+    resize() {
+        const aspectRatio = 1200 / 800;
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        if (width / height > aspectRatio) {
+            width = height * aspectRatio;
+        } else {
+            height = width / aspectRatio;
+        }
+
         this.canvas.width = 1200;
         this.canvas.height = 800;
+        this.canvas.style.width = `${width}px`;
+        this.canvas.style.height = `${height}px`;
+
         this._render();
     }
 
@@ -58,6 +92,11 @@ export class Game {
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
+        this.message = '';
+        if (this.messageTimeout) {
+            clearTimeout(this.messageTimeout);
+            this.messageTimeout = null;
+        }
 
         this._render();
     }
@@ -76,7 +115,7 @@ export class Game {
 
             for (let i = player.cards.length - 1; i >= 0; i--) {
                 const cardX = startX + i * CARD_OVERLAP;
-                const cardY = this.canvas.height - CARD_HEIGHT - 60;
+                const cardY = this.canvas.height - CARD_HEIGHT - 80;
                 const isSelected = this.selectedCards.includes(i);
 
                 if (x >= cardX && x <= cardX + CARD_WIDTH && y >= cardY - (isSelected ? 20 : 0) && y <= cardY + CARD_HEIGHT) {
@@ -89,10 +128,12 @@ export class Game {
                     return;
                 }
             }
+        }
 
-            if (this._isButtonClicked(x, y, this.canvas.width / 2 - 130, this.canvas.height - 35, 120, 40)) {
+        if (this.state === GAME_STATES.PLAYING && !this.players[this.currentIndex].isAI) {
+            if (this._isButtonClicked(x, y, this.canvas.width / 2 - 130, this.canvas.height - 55, 120, 40)) {
                 this.playSelected();
-            } else if (this._isButtonClicked(x, y, this.canvas.width / 2 + 10, this.canvas.height - 35, 120, 40)) {
+            } else if (this._isButtonClicked(x, y, this.canvas.width / 2 + 10, this.canvas.height - 55, 120, 40)) {
                 this.pass();
             }
         }
@@ -109,17 +150,27 @@ export class Game {
     }
 
     playSelected() {
-        if (this.state !== GAME_STATES.PLAYING || this.players[this.currentIndex].isAI) return;
-        if (this.selectedCards.length === 0) return;
+        if (this.state !== GAME_STATES.PLAYING || this.players[this.currentIndex].isAI) {
+            this._showMessage('还没轮到你出牌');
+            return;
+        }
+        if (this.selectedCards.length === 0) {
+            this._showMessage('请先选择要出的牌');
+            return;
+        }
 
         const player = this.players[0];
         const cards = this.selectedCards.map(i => player.cards[i]).sort((a, b) => a.value - b.value);
 
         const type = CardValidator.getType(cards);
-        if (!type) return;
+        if (!type) {
+            this._showMessage('无效的牌型');
+            return;
+        }
 
         if (this.lastPlay && this.lastPlayPlayer !== this.currentIndex) {
             if (!CardValidator.canBeat(cards, type, this.lastPlay, this.lastPlayType)) {
+                this._showMessage('无法压过上家的牌');
                 return;
             }
         }
@@ -172,8 +223,14 @@ export class Game {
     }
 
     pass() {
-        if (this.state !== GAME_STATES.PLAYING || this.players[this.currentIndex].isAI) return;
-        if (!this.lastPlay || this.lastPlayPlayer === this.currentIndex) return;
+        if (this.state !== GAME_STATES.PLAYING || this.players[this.currentIndex].isAI) {
+            this._showMessage('还没轮到你出牌');
+            return;
+        }
+        if (!this.lastPlay || this.lastPlayPlayer === this.currentIndex) {
+            this._showMessage('你必须先出牌');
+            return;
+        }
 
         this.passCount++;
         if (this.passCount >= 5) {
@@ -257,6 +314,11 @@ export class Game {
         this.selectedCards = [];
         this.finishOrder = [];
         this.teamScores = { A: 0, B: 0 };
+        this.message = '';
+        if (this.messageTimeout) {
+            clearTimeout(this.messageTimeout);
+            this.messageTimeout = null;
+        }
         this._render();
     }
 
@@ -279,15 +341,19 @@ export class Game {
         if (this.state === GAME_STATES.PLAYING && !this.players[this.currentIndex].isAI) {
             const player = this.players[0];
             const startX = this.canvas.width / 2 - (player.cards.length * CARD_OVERLAP) / 2;
-            this.renderer.drawPlayerCards(player.cards, startX, this.canvas.height - CARD_HEIGHT - 60, this.selectedCards);
-            this.renderer.drawButton(this.canvas.width / 2 - 130, this.canvas.height - 35, 120, 40, '出牌');
-            this.renderer.drawButton(this.canvas.width / 2 + 10, this.canvas.height - 35, 120, 40, '不出');
+            this.renderer.drawPlayerCards(player.cards, startX, this.canvas.height - CARD_HEIGHT - 80, this.selectedCards);
+            this.renderer.drawButton(this.canvas.width / 2 - 130, this.canvas.height - 55, 120, 40, '出牌');
+            this.renderer.drawButton(this.canvas.width / 2 + 10, this.canvas.height - 55, 120, 40, '不出');
         }
 
         if (this.state === GAME_STATES.GAME_OVER) {
             const winner = this.teamScores.A > this.teamScores.B ? 'A队' : 'B队';
             this.renderer.drawGameOver(`${winner}获胜！`);
             this.renderer.drawButton(this.canvas.width / 2 - 60, this.canvas.height / 2 + 30, 120, 40, '再来一局');
+        }
+
+        if (this.message) {
+            this.renderer.drawMessage(this.message);
         }
     }
 }
