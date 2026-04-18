@@ -4,10 +4,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('gameCanvas');
     const game = new Game(canvas);
 
+    function resizeCanvas() {
+        game.resize(window.innerWidth, window.innerHeight);
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
     canvas.addEventListener('click', (event) => {
         const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
         game.handleClick(x, y);
     });
 
